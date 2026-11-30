@@ -1,0 +1,40 @@
+import { useCallback } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { api } from '../api/client'
+import { AlarmTable } from '../components/AlarmTable'
+import { StatusLight } from '../components/StatusLight'
+import { usePolling } from '../usePolling'
+
+const POLL_MS = 10_000
+
+export function DeviceDetail() {
+  const deviceId = Number(useParams().deviceId)
+  const loadDevice = useCallback(() => api.getDevice(deviceId), [deviceId])
+  const loadAlarms = useCallback(() => api.listDeviceAlarms(deviceId, { limit: 50 }), [deviceId])
+  const device = usePolling(loadDevice, POLL_MS)
+  const alarms = usePolling(loadAlarms, POLL_MS)
+
+  return (
+    <>
+      <p>
+        <Link to="/">← 回到總覽</Link>
+      </p>
+      {device.error && <p className="error">設備資料載入失敗：{device.error.message}</p>}
+      {device.data && (
+        <section className="card device-info" data-testid="device-info">
+          <h2>{device.data.name}</h2>
+          <p className="muted">
+            {device.data.line} · {device.data.type}
+          </p>
+          <StatusLight status={device.data.status} />
+          <p>今日 alarm：{device.data.alarms_today}</p>
+        </section>
+      )}
+      <section className="card">
+        <h2>最近 alarm</h2>
+        {alarms.error && <p className="error">alarm 載入失敗：{alarms.error.message}</p>}
+        {alarms.data && <AlarmTable alarms={alarms.data} />}
+      </section>
+    </>
+  )
+}

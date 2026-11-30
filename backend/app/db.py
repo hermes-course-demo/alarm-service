@@ -1,0 +1,19 @@
+import os
+from collections.abc import Iterator
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL", "postgresql+psycopg://alarm:alarm@localhost:5432/alarm"
+)
+
+engine = create_engine(
+    DATABASE_URL, pool_pre_ping=True, connect_args={"options": "-c timezone=UTC"}
+)
+SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def get_session() -> Iterator[Session]:
+    with SessionLocal() as session:
+        yield session
