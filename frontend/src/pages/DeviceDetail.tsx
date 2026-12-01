@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { AlarmStatsCard } from '../components/AlarmStatsCard'
 import { AlarmTable } from '../components/AlarmTable'
 import { StatusLight } from '../components/StatusLight'
 import { usePolling } from '../usePolling'
@@ -11,7 +12,9 @@ export function DeviceDetail() {
   const deviceId = Number(useParams().deviceId)
   const loadDevice = useCallback(() => api.getDevice(deviceId), [deviceId])
   const loadAlarms = useCallback(() => api.listDeviceAlarms(deviceId, { limit: 50 }), [deviceId])
+  const loadStats = useCallback(() => api.getDeviceAlarmStats(deviceId), [deviceId])
   const device = usePolling(loadDevice, POLL_MS)
+  const stats = usePolling(loadStats, POLL_MS)
   const alarms = usePolling(loadAlarms, POLL_MS)
 
   return (
@@ -30,6 +33,8 @@ export function DeviceDetail() {
           <p>今日 alarm：{device.data.alarms_today}</p>
         </section>
       )}
+      {stats.error && <p className="error">統計資料載入失敗：{stats.error.message}</p>}
+      {stats.data && <AlarmStatsCard stats={stats.data} />}
       <section className="card">
         <h2>最近 alarm</h2>
         {alarms.error && <p className="error">alarm 載入失敗：{alarms.error.message}</p>}

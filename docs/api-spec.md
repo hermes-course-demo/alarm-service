@@ -38,6 +38,15 @@ Every error response has this shape:
 | created_at | datetime | |
 | acknowledged_at | datetime \| null | |
 
+### AlarmStats
+| field | type | notes |
+|---|---|---|
+| device_id | integer | |
+| window_hours | integer | the `hours` query value |
+| total | integer | alarms in the window |
+| by_severity | object | `{critical, major, minor, info}`, each an integer (0 when none) |
+| hourly | `{hour, count}[]` | exactly `window_hours` items, oldest first |
+
 ### TimelinePoint
 | field | type | notes |
 |---|---|---|
@@ -62,6 +71,13 @@ Every error response has this shape:
 | severity | severity | — | filter |
 
 `Alarm[]`, newest first. 404 `DEVICE_NOT_FOUND`, 422 `VALIDATION_ERROR`.
+
+### `GET /api/devices/{id}/alarm-stats`
+| query | type | default |
+|---|---|---|
+| hours | integer 1–168 | 24 |
+
+`AlarmStats` for alarms with `created_at` in the last `hours` hours. 404 `DEVICE_NOT_FOUND`, 422 `VALIDATION_ERROR`.
 
 ### `GET /api/alarms/timeline`
 | query | type | default |

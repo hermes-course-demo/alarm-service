@@ -1,18 +1,44 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import Label
 
 from app.db import get_session
 from app.errors import device_not_found
 from app.models import Alarm, Device
-from app.schemas import AlarmOut, DeviceOut, Severity
+from app.schemas import (
+    AlarmOut,
+    AlarmStats,
+    DeviceOut,
+    HourlyCount,
+    Severity,
+    SeverityCounts,
+)
 
 router = APIRouter(prefix="/api/devices", tags=["devices"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+HOURLY_SQL = text(
+    """
+    WITH buckets AS (
+        SELECT generate_series(
+            date_trunc('hour', now()) - make_interval(hours => :hours - 1),
+            date_trunc('hour', now()),
+            interval '1 hour'
+        ) AS hour
+    )
+    SELECT b.hour AS hour, count(a.id) AS count
+    FROM buckets b
+    LEFT JOIN alarms a
+        ON a.device_id = :device_id
+        AND a.created_at >= b.hour AND a.created_at < b.hour + interval '1 hour'
+    GROUP BY b.hour
+    ORDER BY b.hour
+    """
+)
 
 
 def _alarms_today_column() -> Label[int]:
@@ -68,3 +94,28 @@ def list_device_alarms(
         query = query.where(Alarm.severity == severity)
     query = query.order_by(Alarm.created_at.desc(), Alarm.id.desc()).limit(limit)
     return list(session.scalars(query))
+
+
+@router.get("/{device_id}/alarm-stats", response_model=AlarmStats)
+def device_alarm_stats(
+    device_id: int,
+    session: SessionDep,
+    hours: Annotated[int, Query(ge=1, le=168)] = 24,
+) -> AlarmStats:
+    if session.get(Device, device_id) is None:
+        raise device_not_found(device_id)
+    since = func.now() - func.make_interval(0, 0, 0, 0, hours)
+    rows = session.execute(
+        select(Alarm.severity, func.count(Alarm.id))
+        .where(Alarm.device_id == device_id, Alarm.created_at >= since)
+        .group_by(Alarm.severity)
+    ).all()
+    counts = {severity: count for severity, count in rows}
+    hourly = session.execute(HOURLY_SQL, {"hours": hours, "device_id": device_id}).all()
+    return AlarmStats(
+        device_id=device_id,
+        window_hours=hours,
+        total=sum(counts.values()),
+        by_severity=SeverityCounts(**counts),
+        hourly=[HourlyCount(hour=row.hour, count=row.count) for row in hourly],
+    )

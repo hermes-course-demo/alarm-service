@@ -15,5 +15,6 @@ test('device detail shows device info and alarms', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('device-list').locator('a').first().click()
   await expect(page.getByTestId('device-info')).toBeVisible()
+  await expect(page.getByTestId('alarm-stats-card')).toBeVisible()
   await expect(page.getByTestId('alarm-table')).toBeVisible()
 })

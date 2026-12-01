@@ -22,6 +22,14 @@ export interface Alarm {
   acknowledged_at: string | null
 }
 
+export interface AlarmStats {
+  device_id: number
+  window_hours: number
+  total: number
+  by_severity: Record<Severity, number>
+  hourly: { hour: string; count: number }[]
+}
+
 export interface TimelinePoint {
   hour: string
   count: number

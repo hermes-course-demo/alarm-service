@@ -1,4 +1,11 @@
-import type { Alarm, ApiErrorBody, Device, Severity, TimelinePoint } from './types'
+import type {
+  Alarm,
+  AlarmStats,
+  ApiErrorBody,
+  Device,
+  Severity,
+  TimelinePoint,
+} from './types'
 
 export class ApiError extends Error {
   readonly status: number
@@ -34,5 +41,7 @@ export const api = {
     const query = params.toString()
     return getJson<Alarm[]>(`/api/devices/${id}/alarms${query ? `?${query}` : ''}`)
   },
+  getDeviceAlarmStats: (id: number, hours = 24) =>
+    getJson<AlarmStats>(`/api/devices/${id}/alarm-stats?hours=${hours}`),
   alarmTimeline: (hours = 24) => getJson<TimelinePoint[]>(`/api/alarms/timeline?hours=${hours}`),
 }

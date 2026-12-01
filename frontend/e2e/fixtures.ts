@@ -25,9 +25,18 @@ export const timeline = Array.from({ length: 24 }, (_, index) => ({
   count: 20 + (index % 5),
 }))
 
+export const alarmStats = {
+  device_id: 1,
+  window_hours: 24,
+  total: 18,
+  by_severity: { critical: 2, major: 4, minor: 5, info: 7 },
+  hourly: timeline.map((point) => ({ hour: point.hour, count: 1 })),
+}
+
 export async function mockApi(page: Page) {
   await page.route('**/api/devices', (route) => route.fulfill({ json: devices }))
   await page.route('**/api/devices/1', (route) => route.fulfill({ json: devices[0] }))
   await page.route('**/api/devices/1/alarms*', (route) => route.fulfill({ json: alarms }))
+  await page.route('**/api/devices/1/alarm-stats*', (route) => route.fulfill({ json: alarmStats }))
   await page.route('**/api/alarms/timeline*', (route) => route.fulfill({ json: timeline }))
 }

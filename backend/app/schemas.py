@@ -30,6 +30,26 @@ class AlarmOut(BaseModel):
     acknowledged_at: datetime | None
 
 
+class SeverityCounts(BaseModel):
+    critical: int = 0
+    major: int = 0
+    minor: int = 0
+    info: int = 0
+
+
+class HourlyCount(BaseModel):
+    hour: datetime
+    count: int
+
+
+class AlarmStats(BaseModel):
+    device_id: int
+    window_hours: int
+    total: int
+    by_severity: SeverityCounts
+    hourly: list[HourlyCount]
+
+
 class TimelinePoint(BaseModel):
     hour: datetime
     count: int
