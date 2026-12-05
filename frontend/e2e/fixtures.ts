@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-const now = Date.now()
+const now = new Date('2026-12-05T07:00:00.000Z').getTime()
 const hour = 3600_000
 
 export const devices = [
