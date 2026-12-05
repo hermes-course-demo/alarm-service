@@ -18,6 +18,15 @@ export const alarms = [
     created_at: new Date(now - 5 * 60_000).toISOString(),
     acknowledged_at: null,
   },
+  {
+    id: 11,
+    device_id: 1,
+    severity: 'info',
+    code: 'I100',
+    message: 'Routine status update',
+    created_at: new Date(now - 10 * 60_000).toISOString(),
+    acknowledged_at: null,
+  },
 ]
 
 export const timeline = Array.from({ length: 24 }, (_, index) => ({
@@ -36,7 +45,11 @@ export const alarmStats = {
 export async function mockApi(page: Page) {
   await page.route('**/api/devices', (route) => route.fulfill({ json: devices }))
   await page.route('**/api/devices/1', (route) => route.fulfill({ json: devices[0] }))
-  await page.route('**/api/devices/1/alarms*', (route) => route.fulfill({ json: alarms }))
+  await page.route('**/api/devices/1/alarms*', (route) => {
+    const severity = new URL(route.request().url()).searchParams.get('severity')
+    const matchingAlarms = severity ? alarms.filter((alarm) => alarm.severity === severity) : alarms
+    return route.fulfill({ json: matchingAlarms })
+  })
   await page.route('**/api/devices/1/alarm-stats*', (route) => route.fulfill({ json: alarmStats }))
   await page.route('**/api/alarms/timeline*', (route) => route.fulfill({ json: timeline }))
 }
