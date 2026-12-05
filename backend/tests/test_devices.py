@@ -2,8 +2,35 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.dialects import postgresql
 
 from app.models import Alarm, Device
+from app.routers.devices import _alarms_today_column
+
+
+def test_alarms_today_filter_keeps_created_at_indexable() -> None:
+    statement = select(Device, _alarms_today_column())
+    compiled = statement.compile(dialect=postgresql.dialect())  # type: ignore[no-untyped-call]
+    sql = str(compiled)
+
+    assert "alarms.created_at >=" in sql
+    assert "alarms.created_at <" in sql
+    assert "date(alarms.created_at)" not in sql
+
+
+def test_alarms_today_excludes_future_dates(
+    client: TestClient,
+    make_device: Callable[..., Device],
+    make_alarm: Callable[..., Alarm],
+) -> None:
+    device = make_device()
+    make_alarm(device, created_at=datetime.now(UTC) + timedelta(days=1))
+
+    response = client.get(f"/api/devices/{device.id}")
+
+    assert response.status_code == 200
+    assert response.json()["alarms_today"] == 0
 
 
 def test_list_devices_returns_status_and_alarm_count(
