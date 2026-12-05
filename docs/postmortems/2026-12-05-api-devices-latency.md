@@ -33,7 +33,7 @@
 ## 修正
 
 - 本 PR：將條件改為限定當日的可索引時間範圍（`created_at >=` 當日開始、`created_at <` 次日開始），並新增 Alembic migration，以 `CREATE INDEX CONCURRENTLY` 恢復 `(device_id, created_at)` 索引，避免建索引期間阻塞寫入。
-- PR 連結與合併狀態：待補。
+- PR 連結與合併狀態：[PR #3](https://github.com/hermes-course-demo/alarm-service/pull/3)，開啟中，尚未合併。
 - 修復後 `ops metrics` p95 與 `EXPLAIN ANALYZE`：待部署後驗證。
 
 ## 預防
