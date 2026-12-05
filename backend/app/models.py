@@ -36,7 +36,6 @@ class Alarm(Base):
     __tablename__ = "alarms"
     __table_args__ = (
         CheckConstraint(f"severity IN {SEVERITIES}", name="ck_alarms_severity"),
-        Index("ix_alarms_device_created", "device_id", "created_at"),
         Index("ix_alarms_created", "created_at"),
     )
 

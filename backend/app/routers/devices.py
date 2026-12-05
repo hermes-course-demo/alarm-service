@@ -42,10 +42,9 @@ HOURLY_SQL = text(
 
 
 def _alarms_today_column() -> Label[int]:
-    start_of_day = func.date_trunc("day", func.now())
     return (
         select(func.count(Alarm.id))
-        .where(Alarm.device_id == Device.id, Alarm.created_at >= start_of_day)
+        .where(Alarm.device_id == Device.id, func.date(Alarm.created_at) == func.current_date())
         .correlate(Device)
         .scalar_subquery()
         .label("alarms_today")
